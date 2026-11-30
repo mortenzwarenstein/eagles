@@ -80,17 +80,26 @@ function toMatch(m: ApiMatch, now: Date, format: Intl.DateTimeFormat): Match {
 	return match
 }
 
+let apiMatches: Promise<ApiMatch[]> | undefined
+
+/** The raw feed, fetched once per build. A failed request fails the build, so the previous deploy stays online. */
+function loadApiMatches(): Promise<ApiMatch[]> {
+	apiMatches ??= (async () => {
+		const res = await fetch(`${API_URL}?clb_ID=${CLUB_ID}`)
+		if (!res.ok) throw new Error(`NBB API responded with ${res.status}`)
+		return ((await res.json()) as { wedstrijden: ApiMatch[] }).wedstrijden
+	})()
+	return apiMatches
+}
+
 /**
- * All matches of the club this season, ordered by date.
- * Runs both at build time and in the browser (the API allows cross-origin requests).
+ * All matches of the club this season, ordered by date. Called at build time only:
+ * the pages are rebuilt on a schedule (see .github/workflows/deploy-production.yml).
  */
 export async function fetchMatches(locale = "nl-NL"): Promise<Match[]> {
-	const res = await fetch(`${API_URL}?clb_ID=${CLUB_ID}`)
-	if (!res.ok) throw new Error(`NBB API responded with ${res.status}`)
-	const data = (await res.json()) as { wedstrijden: ApiMatch[] }
 	const now = new Date()
 	const format = dateFormat(locale)
-	return data.wedstrijden.map((m) => toMatch(m, now, format)).sort((a, b) => a.date.localeCompare(b.date))
+	return (await loadApiMatches()).map((m) => toMatch(m, now, format)).sort((a, b) => a.date.localeCompare(b.date))
 }
 
 /** Name of the club's own team in a match, e.g. "The Eagles MSE 1". */
@@ -127,7 +136,7 @@ export function groupByDay(matches: Match[], locale = "nl-NL"): FixtureDay[] {
 	}))
 }
 
-/** Badge styling per outcome (kept here so the client-side renderer uses the same classes). */
+/** Badge styling per outcome. */
 export const OUTCOME_CLASSES: Record<NonNullable<Match["outcome"]>, string> = {
 	win: "bg-gold text-navy",
 	draw: "bg-white/15 text-white",
@@ -155,12 +164,3 @@ export function shortenName(name: string, max = 24): string {
 	if (room < 4) return name.slice(0, max - 1).trimEnd() + "…"
 	return base.slice(0, room).replace(/[\s\-–.,]+$/, "") + "…" + suffix
 }
-
-const BLANK_MATCH: Match = {
-	id: 0, date: "", dateLabel: "", time: "", home: "", away: "", homeIsUs: true, awayIsUs: false,
-	homeClubId: 0, awayClubId: 0, venue: "", played: false,
-}
-/** Empty played match, used to server-render the `<template>` the client-side result renderer clones. */
-export const BLANK_RESULT: Match = { ...BLANK_MATCH, played: true, homeScore: 0, awayScore: 0, outcome: "win" }
-/** Empty upcoming match, used to server-render the `<template>` the client-side fixture renderer clones. */
-export const BLANK_FIXTURE: Match = BLANK_MATCH

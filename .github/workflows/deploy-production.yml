@@ -3,6 +3,11 @@ name: Deploy production
 on:
   push:
     branches: [main]
+  # Rebuild on a schedule so the matches (fetched at build time) stay current. Cron runs in UTC
+  # and can start a few minutes late; GitHub pauses schedules after 60 days without commits.
+  schedule:
+    - cron: '7 3 * * *'           # nightly
+    - cron: '*/30 9-22 * * 6,0'   # every 30 min on weekend days
   workflow_dispatch:
 
 # Never run two deploys at once
@@ -14,6 +19,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: prd
+    permissions:
+      contents: read
+      actions: write # lets the keepalive step re-enable the schedule
     steps:
       - uses: actions/checkout@v4
 
@@ -34,3 +42,12 @@ jobs:
           user: ${{ secrets.ONECOM_SFTP_USER }}
           key: ${{ secrets.ONECOM_SSH_KEY }}
           remote-dir: ${{ secrets.ONECOM_REMOTE_DIR }}
+
+      # GitHub pauses schedules on public repos after 60 days without activity; re-enabling
+      # the workflow resets that timer (no commit needed).
+      - name: Keep schedule alive
+        if: github.event_name == 'schedule'
+        run: gh workflow enable deploy-production.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

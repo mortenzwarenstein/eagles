@@ -4,23 +4,22 @@ import { useTranslations, type Locale } from "../i18n"
 
 interface Props {
 	locale: Locale
-	/** Shown when the (filtered) list has no matches. */
+	/** Shown instead of the list when there are no matches. */
 	emptyMessage: string
+	hasMatches: boolean
 }
 
-const { locale, emptyMessage } = Astro.props
+const { locale, emptyMessage, hasMatches } = Astro.props
 const t = useTranslations(locale)
 
-const messages = { error: t("matches.error"), empty: emptyMessage }
 const pagination = { label: t("pagination.label"), prev: t("pagination.prev"), next: t("pagination.next"), page: t("pagination.page") }
 
-// Paginated, team-filterable list of matches, filled in the browser by loadMatchList() (lib/list-controls.ts).
-// Default slot: the loading skeletons. "template" slot: a <template data-item-template> with one blank item.
+// List of matches, rendered at build time (so it is in the HTML for search engines). The browser adds the
+// team filter and pagination on top via enhanceMatchList() (lib/list-controls.ts); without JavaScript
+// every match is simply listed. Default slot: the items (each with a data-eagles-team attribute).
 ---
 <div
 	data-match-list
-	data-locale={t("locale.bcp47")}
-	data-messages={JSON.stringify(messages)}
 	data-pagination={JSON.stringify(pagination)}
 	data-page-size={MATCH_LIST_PAGE_SIZE}
 	data-all-teams={t("filter.allTeams")}
@@ -52,8 +51,6 @@ const pagination = { label: t("pagination.label"), prev: t("pagination.prev"), n
 		</div>
 	</div>
 
-	<ul data-items class="grid gap-4"><slot /></ul>
-	<p data-status role="status" class="sr-only text-sm text-white/70">{t("matches.loading")}</p>
+	{hasMatches ? <ul data-items class="grid gap-4"><slot /></ul> : <p class="text-sm text-white/70">{emptyMessage}</p>}
 	<nav data-pagination hidden aria-label={pagination.label} class="mt-10 flex flex-wrap items-center gap-2"></nav>
-	<slot name="template" />
 </div>
