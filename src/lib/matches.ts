@@ -2,7 +2,12 @@
  * Client for the NBB basketball database JSON feed.
  * Docs: https://db.basketball.nl/help/koppelingen/json
  */
-const API_URL = "https://api.basketballstats.nl/db/json/wedstrijd.pl"
+/**
+ * GitHub's runners get a 403 from the API (Cloudflare), so builds read it through a caching proxy on
+ * our own cluster (cicd repo: apps/nbb-proxy). Set MATCHES_API_URL to use another URL, e.g. the real API:
+ * https://api.basketballstats.nl/db/json/wedstrijd.pl?clb_ID=28
+ */
+const API_URL = import.meta.env.MATCHES_API_URL ?? "https://nbb.mortenzwarenstein.nl/wedstrijden.json"
 export const CLUB_ID = 28 // UBV "The Eagles"
 
 export interface Match {
@@ -85,7 +90,7 @@ let apiMatches: Promise<ApiMatch[]> | undefined
 /** The raw feed, fetched once per build. A failed request fails the build, so the previous deploy stays online. */
 function loadApiMatches(): Promise<ApiMatch[]> {
 	apiMatches ??= (async () => {
-		const res = await fetch(`${API_URL}?clb_ID=${CLUB_ID}`)
+		const res = await fetch(API_URL)
 		if (!res.ok) throw new Error(`NBB API responded with ${res.status}`)
 		return ((await res.json()) as { wedstrijden: ApiMatch[] }).wedstrijden
 	})()
