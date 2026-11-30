@@ -2,9 +2,8 @@
 import MainLayout from "../../layouts/main.astro"
 import MatchList from "../../components/MatchList.astro"
 import FixtureRow from "../../components/FixtureRow.astro"
-import FixtureRowSkeleton from "../../components/FixtureRowSkeleton.astro"
-import { MATCH_LIST_PAGE_SIZE } from "../../lib/list-controls"
-import { BLANK_FIXTURE } from "../../lib/matches"
+import { fetchClubLogos } from "../../lib/clubs"
+import { fetchMatches, selectSchedule } from "../../lib/matches"
 import { getHomeContent, localeStaticPaths, resolveLocale, useTranslations } from "../../i18n"
 
 export const getStaticPaths = localeStaticPaths
@@ -14,7 +13,9 @@ const t = useTranslations(locale)
 const { fixtures } = await getHomeContent(locale)
 const page = fixtures.page
 
-// Fixtures are fetched in the browser (always up to date); skeletons show while they load.
+// Fixtures are fetched at build time; the site is rebuilt on a schedule to keep them current.
+const upcoming = selectSchedule(await fetchMatches(t("locale.bcp47")))
+const clubLogos = await fetchClubLogos()
 ---
 <MainLayout title={page.metaTitle} description={page.metaDescription} headerVariant="page" current="fixtures">
 	<main id="main" class="bg-navy pt-32 pb-16 text-white sm:pt-40 sm:pb-24">
@@ -24,9 +25,8 @@ const page = fixtures.page
 				<p class="mt-5 text-sm leading-6 text-white/70">{page.pageIntro}</p>
 			</div>
 
-			<MatchList locale={locale} emptyMessage={t("matches.noFixtures")}>
-				{Array.from({ length: MATCH_LIST_PAGE_SIZE }, () => <FixtureRowSkeleton />)}
-				<template slot="template" data-item-template><FixtureRow fixture={BLANK_FIXTURE} /></template>
+			<MatchList locale={locale} emptyMessage={t("matches.noFixtures")} hasMatches={upcoming.length > 0}>
+				{upcoming.map((match) => <FixtureRow fixture={match} logos={clubLogos} />)}
 			</MatchList>
 		</div>
 	</main>
@@ -34,12 +34,7 @@ const page = fixtures.page
 
 <script>
 	import { $ } from "../../lib/dom"
-	import { loadMatchList } from "../../lib/list-controls"
-	import { selectSchedule } from "../../lib/matches"
-	import { renderFixture } from "../../lib/render-match"
+	import { enhanceMatchList } from "../../lib/list-controls"
 
-	const root = $(document, "[data-match-list]")
-	const template = $<HTMLTemplateElement>(root, "[data-item-template]")
-
-	loadMatchList(root, (matches) => selectSchedule(matches), (match) => renderFixture(template, match))
+	enhanceMatchList($(document, "[data-match-list]"))
 </script>

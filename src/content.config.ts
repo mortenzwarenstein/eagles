@@ -41,7 +41,6 @@ const home = defineCollection({
 		contact: z.object({
 			kicker: z.string(),
 			title: z.string(),
-			intro: z.string(),
 			page: z.object({ pageTitle: z.string(), pageIntro: z.string(), metaTitle: z.string(), metaDescription: z.string() }),
 			board: z.object({
 				title: z.string(),

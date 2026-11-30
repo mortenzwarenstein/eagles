@@ -2,11 +2,9 @@
 import MainLayout from "../../layouts/main.astro"
 import MatchList from "../../components/MatchList.astro"
 import ResultRow from "../../components/ResultRow.astro"
-import ResultRowSkeleton from "../../components/ResultRowSkeleton.astro"
 import { fetchClubLogos } from "../../lib/clubs"
-import { MATCH_LIST_PAGE_SIZE } from "../../lib/list-controls"
-import { BLANK_RESULT } from "../../lib/matches"
-import { getHomeContent, getOutcomeLabels, localeStaticPaths, resolveLocale, useTranslations } from "../../i18n"
+import { fetchMatches, selectResults } from "../../lib/matches"
+import { getHomeContent, localeStaticPaths, resolveLocale, useTranslations } from "../../i18n"
 
 export const getStaticPaths = localeStaticPaths
 
@@ -15,7 +13,8 @@ const t = useTranslations(locale)
 const { results } = await getHomeContent(locale)
 const page = results.page
 
-// Results are fetched in the browser (always up to date); skeletons show while they load.
+// Results are fetched at build time; the site is rebuilt on a schedule to keep them current.
+const played = selectResults(await fetchMatches(t("locale.bcp47")))
 const clubLogos = await fetchClubLogos()
 ---
 <MainLayout title={page.metaTitle} description={page.metaDescription} headerVariant="page" current="results">
@@ -26,27 +25,16 @@ const clubLogos = await fetchClubLogos()
 				<p class="mt-5 text-sm leading-6 text-white/70">{page.pageIntro}</p>
 			</div>
 
-			<MatchList locale={locale} emptyMessage={t("matches.noResults")}>
-				{Array.from({ length: MATCH_LIST_PAGE_SIZE }, () => <ResultRowSkeleton />)}
-				<template slot="template" data-item-template data-outcome-labels={JSON.stringify(getOutcomeLabels(t))} data-club-logos={JSON.stringify(clubLogos)}>
-					<ResultRow result={BLANK_RESULT} locale={locale} />
-				</template>
+			<MatchList locale={locale} emptyMessage={t("matches.noResults")} hasMatches={played.length > 0}>
+				{played.map((match) => <ResultRow result={match} locale={locale} logos={clubLogos} />)}
 			</MatchList>
 		</div>
 	</main>
 </MainLayout>
 
 <script>
-	import type { ClubLogos } from "../../lib/clubs"
-	import { $, readJson } from "../../lib/dom"
-	import { loadMatchList } from "../../lib/list-controls"
-	import { selectResults } from "../../lib/matches"
-	import { renderResult } from "../../lib/render-match"
+	import { $ } from "../../lib/dom"
+	import { enhanceMatchList } from "../../lib/list-controls"
 
-	const root = $(document, "[data-match-list]")
-	const template = $<HTMLTemplateElement>(root, "[data-item-template]")
-	const outcomeLabels = readJson<Record<string, string>>(template, "outcomeLabels")
-	const clubLogos = readJson<ClubLogos>(template, "clubLogos")
-
-	loadMatchList(root, (matches) => selectResults(matches), (match) => renderResult(template, outcomeLabels, match, clubLogos))
+	enhanceMatchList($(document, "[data-match-list]"))
 </script>

@@ -38,6 +38,17 @@ const jsonLd = {
     logo: new URL(logoImage.src, canonical).href,
     image: ogImageUrl.href,
     address: { "@type": "PostalAddress", addressLocality: "Utrecht", addressCountry: "NL" },
+    location: {
+        "@type": "SportsActivityLocation",
+        name: "Sportcentrum De Galgenwaard",
+        address: {
+            "@type": "PostalAddress",
+            streetAddress: "Herculesplein 341",
+            postalCode: "3584 AA",
+            addressLocality: "Utrecht",
+            addressCountry: "NL",
+        },
+    },
 }
 const analyticsId = import.meta.env.PUBLIC_GA_ID
 ---
@@ -71,12 +82,12 @@ const analyticsId = import.meta.env.PUBLIC_GA_ID
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={t("og.imageAlt")} />
+    <meta property="og:image:alt" content={t("teamPhoto.alt")} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     {description && <meta name="twitter:description" content={description} />}
     <meta name="twitter:image" content={ogImageUrl} />
-    <meta name="twitter:image:alt" content={t("og.imageAlt")} />
+    <meta name="twitter:image:alt" content={t("teamPhoto.alt")} />
     {!noindex && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     {analyticsId && (
         <>

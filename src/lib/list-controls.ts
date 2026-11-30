@@ -1,6 +1,5 @@
 /** Client-side controls shared by the paginated, team-filterable match lists (results and schedule). */
-import { $, readJson, showItems } from "./dom"
-import { fetchMatches, ourTeam, type Match } from "./matches"
+import { $, readJson } from "./dom"
 
 export const MATCH_LIST_PAGE_SIZE = 12
 
@@ -142,46 +141,36 @@ function scrollToTop(el: HTMLElement) {
 }
 
 /**
- * Fetches the matches and runs a MatchList component (`root`): team filter, pagination and the
- * page/team query string. `select` picks the matches to list, `renderItem` turns one into an element.
+ * Adds the team filter, pagination and page/team query string to a MatchList component (`root`)
+ * whose items were rendered at build time (each `<li>` carries a `data-eagles-team` attribute).
  */
-export function loadMatchList(root: HTMLElement, select: (matches: Match[]) => Match[], renderItem: (match: Match) => HTMLElement) {
-	const messages = readJson<{ error: string; empty: string }>(root, "messages")
+export function enhanceMatchList(root: HTMLElement) {
 	const labels = readJson<PaginationLabels>(root, "pagination")
 	const pageSize = Number(root.dataset.pageSize)
-	const list = $(root, "[data-items]")
-	const status = $(root, "[data-status]")
+	const items = [...root.querySelectorAll<HTMLElement>("[data-items] > [data-eagles-team]")]
 	const nav = $(root, "nav[data-pagination]")
 	const filter = $(root, "[data-filter]")
 	const params = new URLSearchParams(location.search)
 
-	function init(all: Match[]) {
-		const teams = [...new Set(all.map(ourTeam))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-		filter.hidden = teams.length < 2
-		let team = teams.includes(params.get("team") ?? "") ? params.get("team")! : ""
+	const teams = [...new Set(items.map((item) => item.dataset.eaglesTeam!))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+	filter.hidden = teams.length < 2
+	let team = teams.includes(params.get("team") ?? "") ? params.get("team")! : ""
 
-		function render(page: number, moved: boolean) {
-			const matches = team ? all.filter((match) => ourTeam(match) === team) : all
-			const pages = Math.max(1, Math.ceil(matches.length / pageSize))
-			page = Math.min(Math.max(1, page), pages)
-			showItems(list, status, matches.slice((page - 1) * pageSize, page * pageSize).map(renderItem), messages.empty)
-			renderPagination(nav, labels, page, pages, (next) => render(next, true))
-			syncUrl(page, team)
-			if (moved) scrollToTop(root)
-		}
-
-		const options = [{ value: "", label: root.dataset.allTeams! }, ...teams.map((name) => ({ value: name, label: name }))]
-		createSelect(filter, options, team, (value) => {
-			team = value
-			render(1, false)
-		})
-		render(Number(params.get("page")) || 1, false)
+	function render(page: number, moved: boolean) {
+		const visible = team ? items.filter((item) => item.dataset.eaglesTeam === team) : items
+		const pages = Math.max(1, Math.ceil(visible.length / pageSize))
+		page = Math.min(Math.max(1, page), pages)
+		const shown = new Set(visible.slice((page - 1) * pageSize, page * pageSize))
+		items.forEach((item) => (item.hidden = !shown.has(item)))
+		renderPagination(nav, labels, page, pages, (next) => render(next, true))
+		syncUrl(page, team)
+		if (moved) scrollToTop(root)
 	}
 
-	fetchMatches(root.dataset.locale)
-		.then((matches) => init(select(matches)))
-		.catch((error) => {
-			console.warn("Could not load matches", error)
-			showItems(list, status, [], messages.error)
-		})
+	const options = [{ value: "", label: root.dataset.allTeams! }, ...teams.map((name) => ({ value: name, label: name }))]
+	createSelect(filter, options, team, (value) => {
+		team = value
+		render(1, false)
+	})
+	render(Number(params.get("page")) || 1, false)
 }

@@ -6,23 +6,38 @@ import { initials } from "../lib/matches"
 interface Props {
 	name: string
 	isEagles: boolean
+	/** Opponent's club logo URL, when known. */
+	logo?: string
 	size?: "sm" | "md"
 }
 
-const { name, isEagles, size = "sm" } = Astro.props
+const { name, isEagles, logo, size = "sm" } = Astro.props
 const sizeClass = size === "md" ? "size-7" : "size-6"
 
-// Our own logo, an opponent's club logo, or their initials. Exactly one shows; lib/render-match.ts
-// switches between them via the data-* hooks.
+// Our own logo, an opponent's club logo, or their initials. Exactly one shows. When a club logo
+// fails to load, the script below swaps it for the initials.
+const showClubLogo = !isEagles && Boolean(logo)
 ---
-<span data-logo hidden={!isEagles} class:list={[sizeClass, "flex shrink-0 items-center justify-center rounded-full bg-white p-1"]}>
+<span hidden={!isEagles} class:list={[sizeClass, "flex shrink-0 items-center justify-center rounded-full bg-white p-1"]}>
 	<Image src={Logo} width={96} alt="" class="size-full object-contain" />
 </span>
-<img data-club-logo hidden alt="" loading="lazy" decoding="async" width="28" height="28" class:list={[sizeClass, "shrink-0 rounded-full bg-white object-contain p-0.5"]} />
+<img data-club-logo src={logo} hidden={!showClubLogo} alt="" loading="lazy" decoding="async" width="28" height="28" class:list={[sizeClass, "shrink-0 rounded-full bg-white object-contain p-0.5"]} />
 <span
 	data-initials
-	hidden={isEagles}
+	hidden={isEagles || showClubLogo}
 	class:list={[sizeClass, size === "md" ? "text-xs" : "text-[0.65rem]", "flex shrink-0 items-center justify-center rounded-full border border-white/25 font-bold text-white/60"]}
 >
 	{initials(name)}
 </span>
+
+<script>
+	function fallBack(img: HTMLImageElement) {
+		img.hidden = true
+		const badge = img.nextElementSibling as HTMLElement | null
+		if (badge) badge.hidden = false
+	}
+	document.querySelectorAll<HTMLImageElement>("img[data-club-logo]:not([hidden])").forEach((img) => {
+		if (img.complete && img.naturalWidth === 0) fallBack(img)
+		else img.addEventListener("error", () => fallBack(img), { once: true })
+	})
+</script>

@@ -20,13 +20,6 @@ export function useTranslations(locale: Locale) {
 	return (key: keyof (typeof ui)[typeof defaultLocale]) => ui[locale][key] ?? ui[defaultLocale][key]
 }
 
-/** Translated labels per match outcome, for the client-side result renderer. */
-export const getOutcomeLabels = (t: ReturnType<typeof useTranslations>) => ({
-	win: t("outcome.win"),
-	draw: t("outcome.draw"),
-	loss: t("outcome.loss"),
-})
-
 /** Localised page content, falling back to the default locale when a translation is missing. */
 export async function getHomeContent(locale: Locale) {
 	const entry = (await getEntry("home", locale)) ?? (await getEntry("home", defaultLocale))
