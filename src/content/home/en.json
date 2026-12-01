@@ -16,6 +16,16 @@
 			"href": "#fixtures"
 		}
 	},
+	"about": {
+		"kicker": "About the club",
+		"title": "Basketball club\nin Utrecht",
+		"paragraphs": [
+			"UBV The Eagles is one of the oldest, smallest and friendliest basketball clubs in Utrecht. We play in the league with three men's teams: Men's 1, Men's 2 and Men's 3.",
+			"We play our home games at Sportcentrum De Galgenwaard on the Herculesplein in Utrecht. Spectators are always welcome, so come along and cheer on the Eagles.",
+			"Want to play basketball in Utrecht yourself? Sign up with the registration form or say hello at one of our home games."
+		],
+		"linkLabel": "Become a member"
+	},
 	"results": {
 		"kicker": "Final score",
 		"title": "Latest results",
