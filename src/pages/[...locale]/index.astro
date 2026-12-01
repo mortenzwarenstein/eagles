@@ -41,7 +41,7 @@ const ctaHref = (href: string) => (href.startsWith("#") ? href : getRelativeLoca
 <MainLayout title={content.meta.title} description={content.meta.description} current="home">
 	<main id="main" data-live-matches data-locale={bcp47} data-results-limit={RESULTS_LIMIT} data-fixtures-limit={FIXTURES_LIMIT} data-messages={JSON.stringify(messages)}>
 		<section class="relative flex min-h-[720px] items-end overflow-hidden bg-navy text-white">
-			<Image src={heroImage} alt="" width={2000} widths={[640, 1024, 1600, 2000]} sizes="100vw" quality={60} loading="eager" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover object-center opacity-40" />
+			<Image src={heroImage} alt={t("og.imageAlt")} width={2000} widths={[640, 1024, 1600, 2000]} sizes="100vw" quality={60} loading="eager" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover object-center opacity-40" />
 			<div class="absolute inset-0 bg-gradient-to-t from-navy via-navy/60 to-navy/30"></div>
 			<div class="relative mx-auto w-full max-w-[1400px] px-5 pt-36 pb-16 sm:px-8 lg:px-12 lg:pb-20">
 				<div class="max-w-4xl">
@@ -65,6 +65,23 @@ const ctaHref = (href: string) => (href.startsWith("#") ? href : getRelativeLoca
 							{content.hero.secondaryCta.label}
 						</a>
 					</div>
+				</div>
+			</div>
+		</section>
+
+		<section id="about" class="py-20 sm:py-28">
+			<div class="mx-auto grid max-w-[1400px] gap-12 px-5 sm:px-8 lg:grid-cols-[0.65fr_1.35fr] lg:px-12">
+				<div>
+					<p class="section-kicker">{content.about.kicker}</p>
+					<h2 class="section-title">
+						{lines(content.about.title).map((line, i) => (<>{i > 0 && <br />}{line}</>))}
+					</h2>
+				</div>
+				<div class="max-w-3xl border-t border-navy/20 pt-6">
+					{content.about.paragraphs.map((paragraph) => (
+						<p class="mb-5 text-base leading-7 text-navy/80">{paragraph}</p>
+					))}
+					<a href={getRelativeLocaleUrl(locale, "inschrijven")} class="link-arrow mt-2">{content.about.linkLabel} <ArrowRight /></a>
 				</div>
 			</div>
 		</section>

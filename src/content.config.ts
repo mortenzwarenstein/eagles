@@ -19,6 +19,13 @@ const home = defineCollection({
 			primaryCta: z.object({ label: z.string(), href: z.string() }),
 			secondaryCta: z.object({ label: z.string(), href: z.string() }),
 		}),
+		/** Short introduction of the club, server-rendered so search engines see real text on the homepage. */
+		about: z.object({
+			kicker: z.string(),
+			title: z.string(),
+			paragraphs: z.array(z.string()),
+			linkLabel: z.string(),
+		}),
 		results: z.object({
 			kicker: z.string(),
 			title: z.string(),

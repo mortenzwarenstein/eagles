@@ -12,6 +12,17 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Old Joomla site (/eagles/index.php/...): send its URLs, and the links pointing at them,
+  # to the closest page on the new site instead of a 404. Listed first so every old URL takes a single redirect.
+  RewriteRule ^eagles/index\.php/info/lid-worden/?$ https://utrechteagles.nl/inschrijven/ [L,R=301]
+  RewriteRule ^eagles/index\.php/info/(bestuur|locaties)/?$ https://utrechteagles.nl/contact/ [L,R=301]
+  RewriteRule ^eagles/index\.php/info/?$ https://utrechteagles.nl/contact/ [L,R=301]
+  RewriteRule ^eagles(/.*)?$ https://utrechteagles.nl/ [L,R=301]
+
+  # One canonical host: www.utrechteagles.nl -> utrechteagles.nl (also fixes http in the same hop)
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301,NE]
+
   # Force HTTPS
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https

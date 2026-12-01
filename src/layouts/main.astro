@@ -7,7 +7,7 @@ import logo from "../assets/images/eag_logo.png"
 
 import Header from "../components/Header.astro"
 import Footer from "../components/Footer.astro"
-import { defaultLocale, locales, localizedPathname, resolveLocale, useTranslations } from "../i18n"
+import { defaultLocale, getHomeContent, locales, localizedPathname, resolveLocale, useTranslations } from "../i18n"
 
 interface Props {
     title: string
@@ -28,6 +28,10 @@ const alternateUrl = (l: (typeof locales)[number]) => new URL(localizedPathname(
 const ogImage = await getImage({ src: ogSource, width: 1200, height: 630, fit: "cover", format: "jpg" })
 const ogImageUrl = new URL(ogImage.src, canonical)
 const logoImage = await getImage({ src: logo, width: 512, format: "png" })
+const { meta, contact } = await getHomeContent(locale)
+const venue = contact.venue
+const [venueStreet, venuePostcodeCity] = venue.lines.slice(1)
+const secretary = contact.board.members.find((m) => m.email.startsWith("secretaris@"))
 
 const jsonLd = {
     "@context": "https://schema.org",
@@ -37,7 +41,22 @@ const jsonLd = {
     url: new URL("/", canonical).href,
     logo: new URL(logoImage.src, canonical).href,
     image: ogImageUrl.href,
+    description: meta.description,
+    ...(secretary && { email: secretary.email }),
     address: { "@type": "PostalAddress", addressLocality: "Utrecht", addressCountry: "NL" },
+    // Home venue, so search engines can tie the club to a place in Utrecht.
+    location: {
+        "@type": "SportsActivityLocation",
+        name: venue.lines[0],
+        address: {
+            "@type": "PostalAddress",
+            streetAddress: venueStreet,
+            postalCode: venuePostcodeCity.slice(0, 7),
+            addressLocality: venuePostcodeCity.slice(8),
+            addressCountry: "NL",
+        },
+        geo: { "@type": "GeoCoordinates", latitude: venue.lat, longitude: venue.lon },
+    },
 }
 const analyticsId = import.meta.env.PUBLIC_GA_ID
 ---

@@ -16,6 +16,16 @@
 			"href": "#fixtures"
 		}
 	},
+	"about": {
+		"kicker": "Over de club",
+		"title": "Basketbalvereniging\nin Utrecht",
+		"paragraphs": [
+			"UBV The Eagles is een van de oudste, kleinste en gezelligste basketbalverenigingen van Utrecht. We spelen met drie herenteams in de competitie: Heren 1, Heren 2 en Heren 3.",
+			"Onze thuiswedstrijden spelen we in Sportcentrum De Galgenwaard aan het Herculesplein in Utrecht. Publiek is altijd welkom, dus kom gerust kijken en moedig de Eagles aan.",
+			"Wil je zelf basketballen in Utrecht? Schrijf je in via het aanmeldformulier of spreek ons aan bij een thuiswedstrijd."
+		],
+		"linkLabel": "Word lid"
+	},
 	"results": {
 		"kicker": "Eindstand",
 		"title": "Laatste uitslagen",
